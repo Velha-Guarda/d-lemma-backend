@@ -25,7 +25,7 @@ public class UserService { // metodos para controlar usuario
                 .collect(Collectors.toList());
     }
 
-    public User getCurrentUser() { // get the current user who logged in
+    public User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));

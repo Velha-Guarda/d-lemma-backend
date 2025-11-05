@@ -7,6 +7,7 @@ import com.velhaguarda.dlemma.entity.Dilemma;
 import com.velhaguarda.dlemma.entity.User;
 import com.velhaguarda.dlemma.entity.UsersChats;
 import com.velhaguarda.dlemma.enums.InvitationStatus;
+import com.velhaguarda.dlemma.mapper.DilemmaMapper;
 import com.velhaguarda.dlemma.repository.DilemmaRepository;
 import com.velhaguarda.dlemma.repository.UserRepository;
 import com.velhaguarda.dlemma.repository.UsersChatsRepository;
@@ -22,20 +23,26 @@ import java.util.UUID;
 public class DilemmaService {
 
     private final DilemmaRepository dilemmaRepository;
-    // private final DilemmaMapper dilemmaMapper;
+    private final DilemmaMapper dilemmaMapper;
     private final UserRepository userRepository;
     private final UsersChatsRepository usersChatsRepository;
 
     public DilemmaResponseDTO create(DilemmaRequestDTO dto) {
-        Dilemma dilemma = new Dilemma();
-        dilemma.setTitle(dto.getTitle());
-        dilemma.setProfessorId(dto.getProfessorId());
+        // --------------------------------------------//
+        // ---- REFATORAÇÃO ----
+        // ANTES:
+        // Dilemma dilemma = new Dilemma();
+        // dilemma.setTitle(dto.getTitle());
+        // dilemma.setProfessorId(dto.getProfessorId());
+        
+        // DEPOIS: Criação da entidade para o Mapper.
+        Dilemma dilemma = dilemmaMapper.toEntity(dto);
+        // --------------------------------------------//
 
         Dilemma saved = dilemmaRepository.save(dilemma);
 
-        // Adiciona o professor ao chat como participante aceito
-        User professor = userRepository.findById(dto.getProfessorId())
-                .orElseThrow(() -> new RuntimeException("Professor não encontrado"));
+        User professor = userRepository.findById(dto.getProfessorId()).orElseThrow(()
+        -> new RuntimeException("Professor não encontrado"));
 
         UsersChats uc = new UsersChats();
         uc.setUser(professor);
@@ -44,14 +51,21 @@ public class DilemmaService {
         uc.setScore(0);
 
         usersChatsRepository.save(uc);
-
-        return new DilemmaResponseDTO(
-                saved.getIdDilemma(),
-                saved.getTitle(),
-                saved.getProfessorId(),
-                saved.getCreatedAt(),
-                saved.getIsClosed(),
-                saved.getClosedAt());
+        
+        // --------------------------------------------//
+        // ---- REFATORAÇÃO ----
+        // ANTES:
+        // return new DilemmaResponseDTO(
+        //  saved.getIdDilemma(),
+        //  saved.getTitle(),
+        //  saved.getProfessorId(),
+        //  saved.getCreatedAt(),
+        //  saved.getIsClosed(),
+        //  saved.getClosedAt());
+        
+        // DEPOIS: Criação da entidade para o Mapper.
+        return dilemmaMapper.toResponseDTO(saved);
+        // --------------------------------------------//
     }
 
     /*
@@ -60,6 +74,7 @@ public class DilemmaService {
      * return dilemmas.stream().map(dilemmaMapper::toResponseDTO).toList();
      * }
      */
+
     public List<DilemmaStatusResponseDTO> getMyDilemmasWithStatus(UUID userId) {
         List<UsersChats> participations = dilemmaRepository.findParticipationsByUserId(userId);
         return participations.stream().map(uc -> {
